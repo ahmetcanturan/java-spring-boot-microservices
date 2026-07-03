@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  payment-service:
+  The "upstream" service in this module - it is the one that receives
+  requests from the outside world (e.g. a bank customer or another
+  internal system) and has to decide whether to approve a payment.
+
+  Before approving any payment, it calls fraud-check-service (over
+  Feign, just like you learned in module 02) to ask "does this payment
+  look suspicious?".
+
+  THIS is the service where all the interesting resilience code lives:
+    - @TimeLimiter      -> stop waiting forever for a slow fraud-check reply
+    - @Retry            -> try the fraud check again a couple of times if
+                            it fails with a transient error
+    - @CircuitBreaker   -> if fraud-check-service keeps failing, stop
+                            calling it for a while and fail fast instead
+    - fallback method    -> a safe default answer used whenever timeout,
+                            retry and circuit breaker all still end in
+                            failure, so the end user never sees a raw
+                            exception
+
+  Dependencies explained below, one by one.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.bank.learning.m03</groupId>
+
+    <artifactId>payment-service</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Payment Service</name>
+    <description>Approves or rejects payments after calling fraud-check-service, protected by Resilience4j timeout, retry and circuit breaker.</description>
+
+    <dependencies>
+        <!-- spring-boot-starter-web gives us:
+             - an embedded Tomcat server (so we don't need to install one)
+             - Spring MVC (for writing @RestController classes)
+             - Jackson (to turn Java objects into JSON and back) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- spring-cloud-starter-openfeign lets us declare a Java interface
+             annotated with @FeignClient instead of writing manual HTTP
+             call code. You already saw this pattern in module 02. -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+
+        <!-- THE STAR OF THIS MODULE.
+             spring-cloud-starter-circuitbreaker-resilience4j brings in:
+               - the Resilience4j library itself (Retry, CircuitBreaker,
+                 TimeLimiter modules)
+               - Spring Boot auto-configuration that wires Resilience4j
+                 into Spring, reading settings from application.yml and
+                 letting us use simple annotations like @Retry and
+                 @CircuitBreaker on any Spring bean method. -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-circuitbreaker-resilience4j</artifactId>
+        </dependency>
+
+        <!-- REQUIRED for @TimeLimiter / @Retry / @CircuitBreaker to work!
+             Resilience4j implements these annotations as Spring AOP
+             aspects (classes annotated with @Aspect). Spring needs the
+             AspectJ pointcut-matching machinery (aspectjweaver) on the
+             classpath to understand @Aspect classes and wrap our
+             @Service methods in a proxy. Without this dependency, the
+             annotations are silently ignored - the method just runs
+             directly, with none of the timeout/retry/circuit breaker
+             behavior applied! -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-aop</artifactId>
+        </dependency>
+
+        <!-- spring-boot-starter-actuator exposes operational HTTP endpoints
+             like /actuator/health. We use it here so you can literally
+             WATCH the circuit breaker's state (CLOSED / OPEN / HALF_OPEN)
+             change in real time by hitting /actuator/circuitbreakers. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <!-- Useful for writing quick tests, not required to run the app. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>payment-service</finalName>
+        <plugins>
+            <!-- This plugin lets us run the app with "mvn spring-boot:run"
+                 and also packages it into a runnable "fat jar"
+                 (a jar that contains all dependencies inside it). Its
+                 version and "repackage" execution are already configured
+                 once for every module by the root pom.xml's
+                 pluginManagement, so we only need to declare it here. -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

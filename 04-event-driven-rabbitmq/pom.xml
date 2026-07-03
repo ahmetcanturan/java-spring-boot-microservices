@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  This is the pom.xml for "Module 4: Event-Driven Architecture with RabbitMQ".
+
+  It does NOT build any code itself (packaging = pom).
+  It just groups together two small, INDEPENDENT Spring Boot apps:
+    - account-service       (the PUBLISHER of events)
+    - notification-service  (the CONSUMER of events)
+
+  Think of this file as a folder label, not a real project.
+
+  BIG PICTURE CHANGE vs modules 01-03:
+  In modules 01-03, service A called service B directly over HTTP and
+  waited for a response (synchronous, "request/response" style).
+  Here, account-service does NOT know that notification-service even
+  exists. It just publishes a message ("an event") to RabbitMQ and moves
+  on immediately. notification-service happens to be listening for that
+  kind of message and reacts to it whenever it arrives. This is called
+  EVENT-DRIVEN / ASYNCHRONOUS communication. See the README.md in this
+  folder for the full explanation.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>04-event-driven-rabbitmq</artifactId>
+    <packaging>pom</packaging>
+
+    <name>04 - Event Driven RabbitMQ</name>
+    <description>Account service publishes AccountDebitedEvent messages to RabbitMQ; notification service consumes
+        them and demonstrates retry and dead-letter-queue handling.</description>
+
+    <modules>
+        <module>account-service</module>
+        <module>notification-service</module>
+    </modules>
+
+</project>

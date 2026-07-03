@@ -1,0 +1,45 @@
+# Configuration for config-server itself.
+#
+# This service runs on port 8888. Port 8888 is the "traditional" default
+# port used in almost every Spring Cloud Config tutorial, so other
+# services (like account-service in this module) can just assume it by
+# default if they don't say otherwise.
+
+server:
+  port: 8888
+
+spring:
+  application:
+    name: config-server
+
+  # ---------------------------------------------------------------------
+  # WHERE DOES THE CONFIG SERVER GET ITS FILES FROM?
+  # ---------------------------------------------------------------------
+  # Spring Cloud Config Server supports several "backends" for storing the
+  # actual configuration files:
+  #   - git   : a real Git repository (the most common choice in real
+  #             companies - see the README for how to switch to this)
+  #   - native: plain files on the local classpath or filesystem
+  #   - vault, jdbc, etc: less common alternatives
+  #
+  # For this FIRST lesson on Config Server, we use the "native" backend.
+  # It just reads .yml/.properties files from a folder, with NO git
+  # repository required. This keeps the lesson focused on "what does a
+  # Config Server do?" rather than "how do I set up git?".
+  #
+  # In a real company, this would almost always be "git" instead, so the
+  # config repo can be version-controlled, reviewed via pull requests,
+  # and rolled back like any other code. See README.md for how small a
+  # change that is later.
+  profiles:
+    active: native
+
+  cloud:
+    config:
+      server:
+        native:
+          # This tells the "native" backend where to look for config files.
+          # classpath:/config-repo means: look inside this very jar/app,
+          # in the folder src/main/resources/config-repo (which ends up
+          # on the classpath after packaging).
+          search-locations: classpath:/config-repo

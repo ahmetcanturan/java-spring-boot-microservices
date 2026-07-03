@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  auth-service:
+  A small service whose only job is to check a username/password and, if
+  they are correct, hand back a signed JWT (JSON Web Token). See
+  README.md for a full plain-English explanation of what a JWT is; the
+  short version is: it's a signed, tamper-proof "ID card" that proves who
+  you are, without the server needing to remember you (no session
+  storage needed - the token itself carries the proof).
+
+  This service uses the jjwt library (io.jsonwebtoken) to create and sign
+  tokens. jjwt is NOT part of the Spring Boot or Spring Cloud BOMs
+  imported by the root pom.xml, so we pin its version explicitly here
+  with a local <jjwt.version> property.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.bank.learning.m08</groupId>
+
+    <artifactId>auth-service</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Auth Service (Module 8)</name>
+    <description>Checks hardcoded demo credentials and issues signed JWTs for successful logins.</description>
+
+    <properties>
+        <!-- jjwt is not managed by the Spring Boot / Spring Cloud BOMs, so
+             we pin a specific, known-good version ourselves. -->
+        <jjwt.version>0.12.6</jjwt.version>
+    </properties>
+
+    <dependencies>
+        <!-- spring-boot-starter-web gives us an embedded Tomcat + Spring MVC
+             so we can expose the POST /api/auth/login endpoint. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- This is what makes auth-service an Eureka CLIENT: on startup it
+             registers itself with eureka-server as "auth-service", so
+             api-gateway can find it by name using a "lb://auth-service"
+             URI. -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
+        </dependency>
+
+        <!-- jjwt-api: the public interfaces/annotations for building and
+             parsing JWTs (Jwts.builder(), Jwts.parser(), etc). -->
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+            <version>${jjwt.version}</version>
+        </dependency>
+
+        <!-- jjwt-impl: the actual runtime implementation of jjwt-api. Scope
+             is "runtime" because our code never imports classes from this
+             module directly - it only uses jjwt-api's interfaces. -->
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- jjwt-jackson: plugs jjwt into Jackson (already on the classpath
+             via spring-boot-starter-web) so it can serialize/deserialize
+             JWT claims to/from JSON. Also runtime-only. -->
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Useful for writing quick tests, not required to run the app. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>auth-service</finalName>
+        <plugins>
+            <!-- Lets us run with "mvn spring-boot:run" and packages a
+                 runnable "fat jar" containing all dependencies. -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

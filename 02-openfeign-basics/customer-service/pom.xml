@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  customer-service:
+  A small banking service that owns "Customer" data.
+
+  It also calls loan-service over HTTP - but instead of writing manual
+  HTTP client code with RestClient (like module 01 did), it uses
+  Spring Cloud OpenFeign. With Feign, we only write a Java INTERFACE
+  with a few annotations, and Spring generates a working HTTP client
+  implementation for us behind the scenes. This is the main teaching
+  point of this module.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.bank.learning.m02</groupId>
+
+    <artifactId>customer-service</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Customer Service</name>
+    <description>Owns customer data and calls loan-service using a declarative Spring Cloud OpenFeign client.</description>
+
+    <dependencies>
+        <!-- spring-boot-starter-web gives us:
+             - an embedded Tomcat server (so we don't need to install one)
+             - Spring MVC (for writing @RestController classes)
+             - Jackson (to turn Java objects into JSON and back) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- This is the star of this module: spring-cloud-starter-openfeign.
+             It brings in OpenFeign and Spring's integration for it.
+             Its version comes from the spring-cloud-dependencies BOM that
+             the root pom.xml already imports, so we do not write a
+             <version> here - Maven figures out the right one for us. -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+
+        <!-- Useful for writing quick tests, not required to run the app. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>customer-service</finalName>
+        <plugins>
+            <!-- This plugin lets us run the app with "mvn spring-boot:run"
+                 and also packages it into a runnable "fat jar"
+                 (a jar that contains all dependencies inside it).
+                 We pin the version explicitly (using the same
+                 spring-boot.version property the root pom.xml defines)
+                 because this repo does not inherit from
+                 spring-boot-starter-parent, so the plugin's version and
+                 its "repackage" execution are not bound automatically. -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <version>${spring-boot.version}</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

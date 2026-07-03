@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  notification-service:
+  A small banking service whose only job is to notify customers
+  (here: a simulated SMS, just a log line) when something interesting
+  happens to their account.
+
+  This service is the CONSUMER in our event-driven example: it listens
+  for "AccountDebitedEvent" messages published by account-service and
+  reacts to them. It also demonstrates two important reliability
+  patterns for messaging systems: RETRY and DEAD LETTER QUEUE (DLQ).
+  See README.md in the parent folder for the full explanation.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.bank.learning.m04</groupId>
+
+    <artifactId>notification-service</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Notification Service (Event Consumer)</name>
+    <description>Consumes AccountDebitedEvent messages from RabbitMQ and simulates sending a customer notification,
+        with retry and dead-letter-queue handling for failures.</description>
+
+    <dependencies>
+        <!-- Not strictly required (this service has no HTTP endpoints of its
+             own), but handy so the app has an embedded server and we could
+             easily add a health/status endpoint later if we wanted. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- spring-boot-starter-amqp gives us @RabbitListener (to consume
+             messages), RabbitAdmin (to declare exchanges/queues), and
+             auto-configuration that connects to RabbitMQ using the
+             settings in application.yml. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+
+        <!-- Useful for writing quick tests, not required to run the app. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>notification-service</finalName>
+        <plugins>
+            <!-- This plugin lets us run the app with "mvn spring-boot:run"
+                 and also packages it into a runnable "fat jar"
+                 (a jar that contains all dependencies inside it). -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

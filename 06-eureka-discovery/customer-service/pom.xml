@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  customer-service:
+  A small banking service that owns "Customer" data, and calls
+  loan-service - just like in module 2 - but this time it FINDS
+  loan-service through Eureka instead of a hardcoded URL.
+
+  Compare the @FeignClient in this module to the one in module 2:
+
+    Module 2 (02-openfeign-basics):
+        @FeignClient(name = "loan-service", url = "http://localhost:8084")
+
+    Module 6 (this module):
+        @FeignClient(name = "loan-service")
+
+  No more "url"! Removing that one attribute is the entire point of
+  this module. Feign now asks Eureka "where is loan-service?", gets
+  back a list of every healthy instance currently registered under that
+  name, and Spring Cloud LoadBalancer picks one to send each request to
+  - spreading requests across all of them over time.
+
+  This module needs BOTH:
+    - spring-cloud-starter-netflix-eureka-client (so this service can
+      register itself with Eureka and look up other services)
+    - spring-cloud-starter-openfeign (for the declarative @FeignClient
+      interface, same as module 2)
+
+  Spring Cloud LoadBalancer itself does not need to be listed here - it
+  comes in transitively (automatically) as soon as both Eureka client
+  and OpenFeign are on the classpath together, which is exactly what
+  lets Feign resolve "loan-service" into a real, balanced HTTP call.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.bank.learning.m06</groupId>
+
+    <artifactId>customer-service</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Customer Service</name>
+    <description>Owns customer data and calls loan-service by logical name through Eureka + Feign + client-side load balancing, instead of a hardcoded URL.</description>
+
+    <dependencies>
+        <!-- spring-boot-starter-web gives us:
+             - an embedded Tomcat server (so we don't need to install one)
+             - Spring MVC (for writing @RestController classes)
+             - Jackson (to turn Java objects into JSON and back) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- Turns this application into a Eureka CLIENT: it registers
+             itself under the name "customer-service", and (just as
+             importantly for this module) it lets Feign look up OTHER
+             registered services, like "loan-service", by name. -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
+        </dependency>
+
+        <!-- Same OpenFeign starter as module 2. The difference this
+             time is HOW we configure the @FeignClient: no "url"
+             attribute, just a logical "name" that Eureka resolves. -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+
+        <!-- Useful for writing quick tests, not required to run the app. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>customer-service</finalName>
+        <plugins>
+            <!-- This plugin lets us run the app with "mvn spring-boot:run"
+                 and also packages it into a runnable "fat jar"
+                 (a jar that contains all dependencies inside it). -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

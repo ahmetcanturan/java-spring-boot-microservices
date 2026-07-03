@@ -1,0 +1,27 @@
+# -----------------------------------------------------------------------
+# This file only applies when account-service is running with the "dev"
+# Spring profile active (spring.profiles.active=dev on the CLIENT side).
+#
+# Spring Cloud Config merges files by name pattern:
+#   {application}.yml           -> applies to every profile (defaults)
+#   {application}-{profile}.yml -> applies only to that profile, and its
+#                                   values WIN over the defaults above
+#
+# Here we only override "interest-rate". "feature.new-dashboard-enabled"
+# is NOT repeated in this file, so the "dev" profile still inherits
+# "false" from account-service.yml for that property. This is exactly
+# how you would give, say, a "dev" or "staging" environment a different
+# interest rate for testing, while keeping everything else the same.
+#
+# HOW TO SEE THIS FOR YOURSELF:
+#
+#   curl http://localhost:8888/account-service/dev
+#
+# Compare the "interest-rate" value in that response to the one you get
+# from:
+#
+#   curl http://localhost:8888/account-service/default
+# -----------------------------------------------------------------------
+
+bank:
+  interest-rate: 3.0

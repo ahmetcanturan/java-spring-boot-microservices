@@ -1,0 +1,20 @@
+# Configuration for customer-service.
+server:
+  port: 8083
+
+spring:
+  application:
+    name: customer-service
+
+# loan-service.url is a plain custom property (not something Spring Boot
+# knows about out of the box) that we made up ourselves. Our
+# LoanServiceClient interface reads it with:
+#   @FeignClient(name = "loan-service", url = "${loan-service.url}")
+#
+# We hardcode it to loan-service's fixed local port (8084) because this
+# module does not have service discovery (Eureka) yet. Once Eureka is
+# introduced in module 06, this whole property - and the "url" attribute
+# on @FeignClient - can be deleted, because Feign will be able to find
+# loan-service automatically just from its logical name "loan-service".
+loan-service:
+  url: http://localhost:8084

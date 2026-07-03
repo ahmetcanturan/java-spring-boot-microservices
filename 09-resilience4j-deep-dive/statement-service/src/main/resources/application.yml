@@ -1,0 +1,17 @@
+# Configuration for statement-service.
+#
+# Nothing fancy here - this service is one of the three "victims" in
+# this lesson, not the one with resilience annotations. All the
+# interesting Resilience4j configuration (Rate Limiter for calls TO this
+# service) lives in transfer-service's application.yml.
+
+server:
+  port: 8100
+
+spring:
+  application:
+    name: statement-service
+
+logging:
+  level:
+    com.bank.statementservice: INFO

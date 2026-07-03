@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  fraud-check-service:
+  A small banking service that pretends to run "fraud detection" on a
+  payment before it is approved.
+
+  In this module, fraud-check-service is the "downstream" service.
+  It does NOT call anyone else. It just answers a simple question:
+  "does this payment look suspicious?"
+
+  The IMPORTANT, SPECIAL thing about this service (compared to modules
+  01 and 02) is that it can be made to misbehave ON PURPOSE, using the
+  /api/fraud-check/simulate endpoint. That lets you, the learner, control
+  exactly what payment-service sees, so you can watch timeout, retry and
+  circuit breaker behavior happen in real time:
+    - mode=OK   -> answers quickly and normally (the default)
+    - mode=SLOW -> sleeps for 5 seconds before answering (to trigger a
+                   TIMEOUT in payment-service)
+    - mode=FAIL -> immediately throws an HTTP 500 error (to trigger
+                   RETRY and then the CIRCUIT BREAKER in payment-service)
+
+  This pom.xml only needs plain spring-boot-starter-web because
+  fraud-check-service is just a normal REST API here, nothing fancy -
+  all the interesting Resilience4j code lives in payment-service.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.bank.learning.m03</groupId>
+
+    <artifactId>fraud-check-service</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Fraud Check Service</name>
+    <description>Deliberately "flaky" downstream service used to demonstrate timeout, retry and circuit breaker behavior in payment-service.</description>
+
+    <dependencies>
+        <!-- spring-boot-starter-web gives us:
+             - an embedded Tomcat server (so we don't need to install one)
+             - Spring MVC (for writing @RestController classes)
+             - Jackson (to turn Java objects into JSON and back)
+             That is all fraud-check-service needs - it does not call
+             any other service. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- Useful for writing quick tests, not required to run the app. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>fraud-check-service</finalName>
+        <plugins>
+            <!-- This plugin lets us run the app with "mvn spring-boot:run"
+                 and also packages it into a runnable "fat jar"
+                 (a jar that contains all dependencies inside it). Its
+                 version and "repackage" execution are already configured
+                 once for every module by the root pom.xml's
+                 pluginManagement, so we only need to declare it here. -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

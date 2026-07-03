@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  account-service:
+  A small banking service that owns "Account" data (in-memory only,
+  no database in this learning module).
+
+  This service is the PUBLISHER in our event-driven example: whenever
+  money is debited from an account, it PUBLISHES an "AccountDebitedEvent"
+  message to RabbitMQ, describing what happened. It does not know or
+  care who (if anyone) is listening for that message.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.bank.learning.m04</groupId>
+
+    <artifactId>account-service</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Account Service (Event Publisher)</name>
+    <description>Debits accounts in-memory and publishes AccountDebitedEvent messages to RabbitMQ.</description>
+
+    <dependencies>
+        <!-- spring-boot-starter-web gives us:
+             - an embedded Tomcat server (so we don't need to install one)
+             - Spring MVC (for writing @RestController classes)
+             - Jackson (to turn Java objects into JSON and back)
+             We use it here just for the REST endpoint that triggers a debit. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- spring-boot-starter-amqp is Spring's integration with RabbitMQ
+             ("AMQP" = Advanced Message Queuing Protocol, the protocol
+             RabbitMQ speaks). It gives us RabbitTemplate (to publish
+             messages), @RabbitListener (to consume messages, used in
+             notification-service), and auto-configuration that connects
+             to RabbitMQ using the settings in application.yml. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+
+        <!-- Useful for writing quick tests, not required to run the app. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>account-service</finalName>
+        <plugins>
+            <!-- This plugin lets us run the app with "mvn spring-boot:run"
+                 and also packages it into a runnable "fat jar"
+                 (a jar that contains all dependencies inside it). -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

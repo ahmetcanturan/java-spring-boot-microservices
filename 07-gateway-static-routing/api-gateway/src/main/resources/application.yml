@@ -1,0 +1,81 @@
+# Configuration for api-gateway.
+#
+# This gateway runs on port 8080 and is the ONE address clients should
+# ever call in this module: http://localhost:8080/...
+#
+# WHAT IS A "ROUTE"?
+# ----------------------------------------------------------------------
+# A route is a rule: "IF an incoming request's path matches X, THEN send
+# it to backend address Y." Each route below has:
+#   - id:          just a human-friendly name for the route (for logs/docs).
+#   - uri:         the backend ("downstream") service to forward matching
+#                  requests to. THIS MODULE HARDCODES these as plain
+#                  http://localhost:PORT addresses - that is what "static
+#                  routing" means (as opposed to module 08, which looks the
+#                  address up dynamically from Eureka using something like
+#                  "uri: lb://account-service" instead).
+#   - predicates:  the condition(s) that must be true for this route to
+#                  match. Here we use "Path=/api/accounts/**", which means
+#                  "any request path starting with /api/accounts/".
+#   - filters:     changes applied to the request/response for THIS route
+#                  only (see "WHAT IS A FILTER?" below).
+#
+# So, in plain English, our two routes say:
+#   1. "Any request to /api/accounts/** -> forward it to account-service
+#      running at http://localhost:8093."
+#   2. "Any request to /api/cards/**    -> forward it to card-service
+#      running at http://localhost:8094."
+#
+# WHAT IS A "FILTER"? (the route-level kind configured here in YAML)
+# ----------------------------------------------------------------------
+# A filter changes the request and/or response as it flows through the
+# gateway. Below we use two built-in filters:
+#   - AddResponseHeader=X-Gateway-Processed-By, api-gateway
+#       Adds a header to the RESPONSE that the gateway sends back to the
+#       client. This is proof, visible with "curl -v", that your response
+#       really did travel through the gateway (and not straight from the
+#       backend service) - the backend services themselves never add this
+#       header.
+#   - AddRequestHeader=X-Request-Source, api-gateway
+#       Adds a header to the REQUEST before it is forwarded to the backend
+#       service. A real backend service could use a header like this to
+#       tell "did this call come through our official gateway, or did
+#       someone call me directly?"
+# There is also a custom Java GlobalFilter (see
+# com.bank.apigateway.filter.RequestLoggingGlobalFilter) that applies to
+# BOTH routes automatically (and to any future route) without needing any
+# YAML configuration - that's the difference between a per-route filter
+# (YAML, below) and a GLOBAL filter (Java class, applies to everything).
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: account-service-route
+          uri: http://localhost:8093
+          predicates:
+            - Path=/api/accounts/**
+          filters:
+            - AddResponseHeader=X-Gateway-Processed-By, api-gateway
+            - AddRequestHeader=X-Request-Source, api-gateway
+
+        - id: card-service-route
+          uri: http://localhost:8094
+          predicates:
+            - Path=/api/cards/**
+          filters:
+            - AddResponseHeader=X-Gateway-Processed-By, api-gateway
+            - AddRequestHeader=X-Request-Source, api-gateway
+
+# Turn on DEBUG logging for Spring Cloud Gateway's own routing engine.
+# This is optional, but very helpful while learning: you will see extra
+# log lines about which route matched which request, in addition to our
+# own custom RequestLoggingGlobalFilter's log lines.
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
+    com.bank.apigateway: INFO

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  This is the pom.xml for "Module 3: Timeout, Retry & Circuit Breaker".
+
+  It does NOT build any code itself (packaging = pom).
+  It just groups together two small Spring Boot apps:
+    - payment-service     (calls fraud-check-service, and is where
+                            all the resilience annotations live)
+    - fraud-check-service  (the "flaky" downstream service that we
+                            can make slow or broken on purpose, so we
+                            can watch the resilience patterns kick in)
+
+  Think of this file as a folder label, not a real project.
+
+  WHY THIS MODULE EXISTS:
+  In module 01 (RestClient) and module 02 (OpenFeign) you learned how one
+  service can call another over HTTP. But those calls were "naive" - they
+  assumed the other service is always fast and always healthy. In the real
+  world, that is never true! Networks are slow sometimes, other services
+  crash, get overloaded, or have bugs. This module teaches you the three
+  most important, most fundamental resilience patterns that protect your
+  service from a badly-behaving downstream dependency:
+
+    1. Timeout          - stop waiting forever for a slow reply.
+    2. Retry             - try again a couple of times before giving up,
+                            for problems that are likely temporary.
+    3. Circuit Breaker    - after too many failures, stop calling the
+                            failing service for a while and fail fast,
+                            instead of hammering a service that is
+                            clearly down.
+
+  We use a library called "Resilience4j" together with Spring Cloud's
+  Circuit Breaker integration to add these patterns with just a few
+  annotations - no manual retry loops or timer code needed!
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>03-timeout-retry-circuitbreaker</artifactId>
+    <packaging>pom</packaging>
+
+    <name>03 - Timeout, Retry &amp; Circuit Breaker</name>
+    <description>Payment Service calls Fraud Check Service using Feign, protected by Resilience4j timeout, retry and circuit breaker annotations.</description>
+
+    <modules>
+        <module>payment-service</module>
+        <module>fraud-check-service</module>
+    </modules>
+
+</project>

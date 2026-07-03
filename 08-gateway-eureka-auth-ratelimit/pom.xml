@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  This is the pom.xml for "Module 8: Gateway + Eureka + Auth + Rate Limiting".
+
+  Just like modules 4 and 5, this file does NOT build any code itself
+  (packaging = pom). It only groups together FOUR small, INDEPENDENT
+  Spring Boot apps that together form one realistic mini "enterprise"
+  setup:
+
+    - eureka-server   (service registry - "the phone book" of services)
+    - account-service (a normal banking service, PROTECTED by auth)
+    - auth-service     (issues JWT tokens after checking username/password)
+    - api-gateway      (the single front door: routes by service NAME via
+                         Eureka, checks JWT tokens, and rate-limits calls)
+
+  BIG PICTURE CHANGE vs module 07:
+  Module 07 taught Spring Cloud Gateway with STATIC routes - the gateway's
+  application.yml literally said "send /api/accounts/** to
+  http://localhost:8081". That works, but it is fragile: if account-service
+  moves to a different port or machine, or you run three copies of it for
+  load, the gateway's hardcoded URL breaks or can't spread traffic across
+  instances.
+
+  This module upgrades that in three ways at once, which is why it is
+  labeled the "advanced / enterprise" combination:
+
+    1. DISCOVERY-BASED ROUTING - the gateway asks Eureka "who is currently
+       running as account-service?" and forwards to whichever live
+       instance(s) it finds, using a "lb://account-service" URI instead of
+       a hardcoded "http://localhost:PORT" URI. See api-gateway's
+       application.yml and README.md for details on the lb:// scheme.
+
+    2. AUTHENTICATION AT THE GATEWAY - a custom GatewayFilter checks for a
+       valid JWT (issued by auth-service) before letting a request reach
+       account-service. No token, or a bad/expired token, means the
+       request is rejected with 401 right at the gateway - account-service
+       never even sees it.
+
+    3. RATE LIMITING AT THE GATEWAY - Spring Cloud Gateway's built-in
+       RequestRateLimiter filter (backed by Redis) caps how many requests
+       per second a client (or user) can send through the gateway, so one
+       noisy or malicious client cannot overwhelm account-service.
+
+  See README.md in this folder for the full concept explanations and a
+  hands-on, step-by-step walkthrough with exact commands.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>08-gateway-eureka-auth-ratelimit</artifactId>
+    <packaging>pom</packaging>
+
+    <name>08 - Gateway + Eureka Discovery + Auth + Rate Limiting</name>
+    <description>A realistic mini enterprise setup: api-gateway routes to services by NAME via Eureka (lb://), checks
+        JWTs issued by auth-service before allowing access to account-service, and rate-limits requests using
+        Redis-backed RequestRateLimiter.</description>
+
+    <modules>
+        <module>eureka-server</module>
+        <module>account-service</module>
+        <module>auth-service</module>
+        <module>api-gateway</module>
+    </modules>
+
+</project>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  This is the pom.xml for "Module 5: Spring Cloud Config Server".
+
+  Just like module 4, this file does NOT build any code itself
+  (packaging = pom). It only groups together two small, INDEPENDENT
+  Spring Boot apps:
+    - config-server    (serves configuration files over HTTP)
+    - account-service  (a normal banking service that PULLS its config
+                        from config-server instead of hardcoding it)
+
+  BIG PICTURE CHANGE vs modules 01-04:
+  In every earlier module, each service kept its own settings in its
+  own local application.yml file, sitting right next to its code.
+  That's fine for one or two services, but imagine a bank with 50
+  microservices, all of which need to know today's interest rate, or
+  all of which need the same "is the new dashboard feature enabled?"
+  flag. If that value lives inside 50 separate application.yml files,
+  changing it means editing 50 files and redeploying 50 services.
+
+  Spring Cloud Config Server fixes this: it is ONE central place that
+  stores configuration for every other service, and each service just
+  asks the Config Server "give me my config" when it starts up (and
+  can even ask again later, without restarting). See the README.md in
+  this folder for the full walkthrough.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>05-config-server</artifactId>
+    <packaging>pom</packaging>
+
+    <name>05 - Spring Cloud Config Server</name>
+    <description>config-server centrally serves configuration to account-service, which pulls it at startup and can
+        refresh it live via /actuator/refresh, instead of hardcoding values in its own application.yml.</description>
+
+    <modules>
+        <module>config-server</module>
+        <module>account-service</module>
+    </modules>
+
+</project>

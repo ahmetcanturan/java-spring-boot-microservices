@@ -1,0 +1,10 @@
+# Configuration for card-service.
+# This service runs on port 8082.
+# account-service will call this exact port using RestClient.
+
+server:
+  port: 8082
+
+spring:
+  application:
+    name: card-service

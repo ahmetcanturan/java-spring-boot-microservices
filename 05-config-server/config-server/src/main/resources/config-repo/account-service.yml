@@ -1,0 +1,26 @@
+# -----------------------------------------------------------------------
+# This file is served by config-server to any client whose
+# spring.application.name = account-service.
+#
+# Because this file is named exactly "account-service.yml" (just the
+# application name, no profile suffix), it is the "default" config:
+# it applies to ALL profiles, unless a more specific file
+# (like account-service-dev.yml) overrides a value for a given profile.
+#
+# HOW TO SEE THIS FOR YOURSELF:
+# Once config-server is running (port 8888), open a terminal and run:
+#
+#   curl http://localhost:8888/account-service/default
+#
+# You will get back a JSON document that includes the properties below
+# (under propertySources). config-server does not know or care that
+# "account-service" is a real, separate Spring Boot app somewhere else -
+# it just matches the name in the URL to this file name and returns its
+# contents as JSON. Any service (in ANY programming language, even!)
+# could call this same HTTP endpoint and read its config from it.
+# -----------------------------------------------------------------------
+
+bank:
+  interest-rate: 2.5
+  feature:
+    new-dashboard-enabled: false

@@ -1,0 +1,26 @@
+# Shared infrastructure for the modules that need it.
+# Start only what you need, for example:
+#   docker compose up rabbitmq
+
+services:
+
+  # Used by module 04 (event-driven-rabbitmq)
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: bank-rabbitmq
+    ports:
+      - "5672:5672"   # AMQP port, used by our Spring Boot apps
+      - "15672:15672" # Management UI: http://localhost:15672 (user: guest, pass: guest)
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+
+  # Used by module 08 (gateway-eureka-auth-ratelimit)
+  # api-gateway's RequestRateLimiter filter (RedisRateLimiter) stores its
+  # per-client "token bucket" counters in Redis. See
+  # 08-gateway-eureka-auth-ratelimit/README.md for the full walkthrough.
+  redis:
+    image: redis:7-alpine
+    container_name: bank-redis
+    ports:
+      - "6379:6379" # Default Redis port, used by api-gateway's rate limiter

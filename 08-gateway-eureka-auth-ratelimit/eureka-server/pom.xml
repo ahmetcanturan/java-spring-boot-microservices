@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  eureka-server:
+  A dedicated Spring Boot app whose ONLY job is to act as a SERVICE
+  REGISTRY - a live "phone book" of which services are running, and
+  where (host + port).
+
+  Other apps in this module (account-service, auth-service, api-gateway)
+  are Eureka CLIENTS: on startup they REGISTER themselves here ("hi, I am
+  account-service, and I am running at 192.168.1.5:8095"), and they can
+  ASK this registry "who is currently running as account-service?" to
+  find each other, instead of hardcoding IP addresses and ports.
+
+  This is the exact same simple setup used in module 06
+  (06-eureka-discovery). It is duplicated here on purpose, so this module
+  is fully self-contained and you can run it without needing module 06 to
+  exist.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.bank.learning.m08</groupId>
+
+    <artifactId>eureka-server</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Eureka Server (Module 8)</name>
+    <description>Standalone service registry. Other apps register themselves here and look each other up by
+        name.</description>
+
+    <dependencies>
+        <!-- This is the star of this app: it turns a plain Spring Boot app
+             into a full Eureka service registry once we add
+             @EnableEurekaServer on the main class. -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-netflix-eureka-server</artifactId>
+        </dependency>
+
+        <!-- Useful for writing quick tests, not required to run the app. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>eureka-server</finalName>
+        <plugins>
+            <!-- Lets us run with "mvn spring-boot:run" and packages a
+                 runnable "fat jar" containing all dependencies. -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

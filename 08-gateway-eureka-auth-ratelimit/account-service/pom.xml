@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  account-service:
+  A small banking service that exposes account details. In this module it
+  plays the role of the "PROTECTED backend service" - it never talks to
+  api-gateway's authentication filter directly, but every request to it
+  THROUGH the gateway is checked for a valid JWT first.
+
+  Note: account-service itself does NOT do any JWT validation. That is
+  intentional! In this design, authentication is enforced ONCE at the
+  gateway (the "edge" of the system), and account-service simply trusts
+  that if a request reached it, the gateway already checked it. This is a
+  common and simple pattern for learning purposes. (In real production
+  systems, backend services sometimes ALSO re-validate tokens for
+  defense-in-depth, but that is beyond this lesson - see the README.)
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.bank.learning.m08</groupId>
+
+    <artifactId>account-service</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Account Service (Module 8)</name>
+    <description>Returns in-memory account details. Reachable through api-gateway only with a valid JWT.</description>
+
+    <dependencies>
+        <!-- spring-boot-starter-web gives us an embedded Tomcat + Spring MVC
+             so we can expose the GET /api/accounts/{id} endpoint. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- This is what makes account-service an Eureka CLIENT: on
+             startup it registers itself with eureka-server as
+             "account-service", so api-gateway can find it by name using
+             a "lb://account-service" URI. -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
+        </dependency>
+
+        <!-- Useful for writing quick tests, not required to run the app. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>account-service</finalName>
+        <plugins>
+            <!-- Lets us run with "mvn spring-boot:run" and packages a
+                 runnable "fat jar" containing all dependencies. -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

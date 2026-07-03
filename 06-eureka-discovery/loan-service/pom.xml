@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  loan-service:
+  A small banking service that owns "Loan" data - the same role it
+  played in module 2 (02-openfeign-basics).
+
+  The BIG difference in this module: loan-service is now a Eureka
+  CLIENT. Instead of just sitting on a fixed port that other services
+  must know about in advance, it REGISTERS itself with the Eureka
+  server on startup, under the logical name "loan-service" (see
+  spring.application.name in application.yml).
+
+  We will run TWO copies (instances) of this exact same application, on
+  two different ports (8090 and 8091). Both instances register under
+  the SAME name "loan-service". This lets customer-service discover
+  BOTH instances just by asking Eureka for "loan-service", and Spring
+  Cloud LoadBalancer will spread requests across both of them - this is
+  called CLIENT-SIDE LOAD BALANCING, and it is one of the biggest
+  practical benefits of service discovery.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.bank.learning.m06</groupId>
+
+    <artifactId>loan-service</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Loan Service</name>
+    <description>Owns loan data and registers itself with Eureka under the name "loan-service"; run two instances to see client-side load balancing.</description>
+
+    <dependencies>
+        <!-- spring-boot-starter-web gives us:
+             - an embedded Tomcat server (so we don't need to install one)
+             - Spring MVC (for writing @RestController classes)
+             - Jackson (to turn Java objects into JSON and back) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- This is the star of this module: spring-cloud-starter-netflix-eureka-client.
+             It turns this plain Spring Boot app into a Eureka CLIENT:
+               - on startup, it registers itself with the Eureka server
+                 (address configured in application.yml) under the name
+                 "loan-service"
+               - it then sends a periodic "heartbeat" to Eureka to prove
+                 it is still alive
+               - if this app shuts down cleanly, it also tells Eureka to
+                 remove its registration
+             Its version comes from the spring-cloud-dependencies BOM
+             that the root pom.xml already imports, so we do not write a
+             <version> here - Maven figures out the right one for us. -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
+        </dependency>
+
+        <!-- Useful for writing quick tests, not required to run the app. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>loan-service</finalName>
+        <plugins>
+            <!-- This plugin lets us run the app with "mvn spring-boot:run"
+                 and also packages it into a runnable "fat jar"
+                 (a jar that contains all dependencies inside it). -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

@@ -1,0 +1,140 @@
+# Configuration for payment-service.
+#
+# This file has the most important settings for this whole module: the
+# Resilience4j timeout, retry and circuit breaker configuration for the
+# "fraudCheck" call. Read the comments below slowly - they explain WHAT
+# each setting does and WHY we picked these particular numbers for the
+# lesson.
+
+server:
+  port: 8085
+
+spring:
+  application:
+    name: payment-service
+
+# The base URL of fraud-check-service. In this intro module we hard-code
+# it, since we have not learned service discovery (Eureka) yet - that
+# comes in a later module. For now, a fixed URL keeps the lesson focused
+# purely on timeout/retry/circuit breaker.
+fraud-check-service:
+  url: http://localhost:8086
+
+# Feign's own HTTP client timeouts. Notice these are set LONGER than our
+# Resilience4j TimeLimiter (2 seconds, below). That is on purpose: we
+# want OUR TimeLimiter to be the thing that trips first and teaches the
+# lesson, not Feign's own client timing out unpredictably first. In a
+# real project you would tune both together.
+feign:
+  client:
+    config:
+      default:
+        connect-timeout: 3000
+        read-timeout: 3000
+
+resilience4j:
+  # ---------------------------------------------------------------------
+  # TIMELIMITER - "do not wait forever for a reply"
+  # ---------------------------------------------------------------------
+  # timeout-duration is the maximum time we allow checkForFraudAsync(...)
+  # to run before we give up and treat it as a failure (which then
+  # triggers our fallback, or a retry attempt if attempts remain).
+  # fraud-check-service's SLOW mode sleeps for 5 seconds - well past our
+  # 2 second limit - so you will see this trip during the hands-on
+  # exercise.
+  timelimiter:
+    instances:
+      fraudCheck:
+        timeout-duration: 2s
+        cancel-running-future: true
+
+  # ---------------------------------------------------------------------
+  # RETRY - "try again a couple of times before giving up"
+  # ---------------------------------------------------------------------
+  # max-attempts: 3 means: 1 original attempt + up to 2 more retries.
+  # wait-duration: pause briefly between attempts (this is the "backoff")
+  # so we don't hammer a struggling service instantly, back to back.
+  # retry-exceptions: only retry on the kinds of errors that are likely
+  # temporary - a timeout, an IOException (network problem), or Feign's
+  # exception for a 5xx server error. We deliberately do NOT retry on
+  # every possible exception (e.g. a 400 Bad Request should not be
+  # retried - retrying the exact same bad input will just fail again).
+  retry:
+    instances:
+      fraudCheck:
+        max-attempts: 3
+        wait-duration: 500ms
+        retry-exceptions:
+          - java.io.IOException
+          - java.util.concurrent.TimeoutException
+          - feign.FeignException$InternalServerError
+
+  # ---------------------------------------------------------------------
+  # CIRCUIT BREAKER - "stop calling a service that is clearly down"
+  # ---------------------------------------------------------------------
+  # sliding-window-size: 10        -> look at the last 10 calls to decide
+  #                                    the current failure rate.
+  # minimum-number-of-calls: 5     -> need at least 5 calls recorded
+  #                                    before the breaker will even
+  #                                    consider opening (avoids
+  #                                    overreacting to just 1-2 failures
+  #                                    right after startup).
+  # failure-rate-threshold: 50     -> if 50% or more of those calls
+  #                                    failed, TRIP the breaker to OPEN.
+  # wait-duration-in-open-state: 10s -> once OPEN, stay OPEN (failing
+  #                                    fast, calling the fallback
+  #                                    immediately, no network call at
+  #                                    all) for 10 seconds before trying
+  #                                    a few test calls again
+  #                                    (HALF_OPEN).
+  # permitted-number-of-calls-in-half-open-state: 3 -> while HALF_OPEN,
+  #                                    allow 3 test calls through. If
+  #                                    enough of them succeed, go back to
+  #                                    CLOSED; if not, go back to OPEN.
+  # automatic-transition... : true -> move from OPEN to HALF_OPEN
+  #                                    automatically once the wait
+  #                                    duration passes, instead of only
+  #                                    checking on the next incoming call.
+  circuitbreaker:
+    instances:
+      fraudCheck:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        register-health-indicator: true
+
+# ---------------------------------------------------------------------
+# ACTUATOR - so you can literally SEE the circuit breaker's state
+# ---------------------------------------------------------------------
+# Once running, try:
+#   curl http://localhost:8085/actuator/health
+#   curl http://localhost:8085/actuator/circuitbreakers
+#   curl http://localhost:8085/actuator/circuitbreakerevents
+#   curl http://localhost:8085/actuator/retries
+# The /actuator/circuitbreakers endpoint will show "fraudCheck" with a
+# state of CLOSED, OPEN or HALF_OPEN, live, as you run the exercise in
+# README.md.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,circuitbreakers,circuitbreakerevents,retries,retryevents
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true
+
+logging:
+  level:
+    com.bank.paymentservice: INFO
+    # DEBUG here is very useful while learning: it prints a line every
+    # time the circuit breaker or retry records a success/failure/state
+    # change, so you can watch the state machine work in the console
+    # while you follow the README exercise. Feel free to turn this down
+    # to INFO once you are comfortable with how it behaves.
+    io.github.resilience4j: DEBUG

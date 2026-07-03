@@ -1,0 +1,49 @@
+# notification-service configuration
+
+server:
+  port: 8088
+
+spring:
+  application:
+    name: notification-service
+
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+
+    listener:
+      simple:
+        # This block configures Spring AMQP's built-in, IN-PROCESS retry
+        # for @RabbitListener methods (see RabbitMQConfig.java and
+        # AccountDebitedListener.java for the full explanation of how
+        # this differs from the TTL-based "retry queue" pattern).
+        #
+        # How it works: if handleAccountDebited(...) throws an exception,
+        # Spring's listener container catches it and calls the SAME
+        # listener method again with the SAME message - all within the
+        # current consumer thread, without the message ever being
+        # acknowledged or leaving RabbitMQ's care. This is perfect for
+        # short-lived, transient failures (e.g. a downstream call that
+        # times out once and would probably succeed a moment later).
+        retry:
+          # Turn on Spring AMQP's listener-level retry (off by default).
+          enabled: true
+          # Try the message up to 3 times total (1 initial try + 2
+          # retries) before giving up and handing it to our
+          # RepublishMessageRecoverer (which sends it to the DLQ).
+          max-attempts: 3
+          # Wait 1 second before the 2nd attempt...
+          initial-interval: 1000
+          # ...then multiply the wait by this factor for each subsequent
+          # attempt (so: 1s, then 2s, then would-be 4s if we had more
+          # attempts left). This "exponential backoff" avoids hammering
+          # a struggling downstream system with immediate retries.
+          multiplier: 2.0
+          # Cap how long any single wait between attempts can grow to.
+          max-interval: 10000
+
+logging:
+  level:
+    com.bank.notificationservice: INFO

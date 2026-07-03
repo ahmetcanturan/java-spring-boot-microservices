@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ledger-service:
+  A small banking service that pretends to post entries into the bank's
+  official accounting ledger (the permanent, authoritative record of
+  "money moved from account A to account B").
+
+  In this module, ledger-service is a "downstream" dependency of
+  transfer-service, used to demonstrate BULKHEAD.
+
+  IMPORTANT: unlike exchange-rate-service (which can be flaky/broken),
+  ledger-service NEVER fails and is NOT randomly slow. It is ALWAYS
+  slow, on purpose, every single time (Thread.sleep(2000) - see
+  LedgerController). That is the whole point of this demo service:
+
+    Posting a ledger entry is a genuinely heavy operation in real banks
+    (it usually involves durable writes, double-entry bookkeeping
+    checks, sometimes even a distributed transaction). It is not
+    "broken", it is just legitimately slow. Retry would not help here
+    (retrying a slow-but-working call just makes it slower and adds
+    more load). What you actually want to protect against is TOO MANY
+    of these slow calls happening AT THE SAME TIME, because each one
+    ties up a caller thread for ~2 seconds. If 100 requests all try to
+    post a ledger entry at once, they could exhaust transfer-service's
+    entire thread pool, even though ledger-service itself is technically
+    "working fine". That is exactly what a BULKHEAD (configured over in
+    transfer-service) protects against.
+
+  This pom.xml only needs plain spring-boot-starter-web - all the
+  interesting Resilience4j annotations live in transfer-service.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.bank.learning.m09</groupId>
+
+    <artifactId>ledger-service</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Ledger Service</name>
+    <description>Deliberately SLOW (but reliable) downstream service used to demonstrate Bulkhead behavior in transfer-service.</description>
+
+    <dependencies>
+        <!-- spring-boot-starter-web gives us:
+             - an embedded Tomcat server (so we don't need to install one)
+             - Spring MVC (for writing @RestController classes)
+             - Jackson (to turn Java objects into JSON and back)
+             That is all ledger-service needs - it does not call any
+             other service. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- Useful for writing quick tests, not required to run the app. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>ledger-service</finalName>
+        <plugins>
+            <!-- This plugin lets us run the app with "mvn spring-boot:run"
+                 and also packages it into a runnable "fat jar"
+                 (a jar that contains all dependencies inside it). -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

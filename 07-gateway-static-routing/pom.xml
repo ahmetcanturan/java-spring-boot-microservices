@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  This is the pom.xml for "Module 7: Gateway Static Routing".
+
+  It does NOT build any code itself (packaging = pom).
+  It just groups together three small Spring Boot apps:
+    - account-service  (a normal backend banking service)
+    - card-service     (another normal backend banking service)
+    - api-gateway      (the single entry point in front of both of them)
+
+  Think of this file as a folder label, not a real project.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>07-gateway-static-routing</artifactId>
+    <packaging>pom</packaging>
+
+    <name>07 - Gateway Static Routing</name>
+    <description>
+        Introduces Spring Cloud Gateway as a single entry point in front of
+        two banking services, using STATIC (hardcoded) route definitions.
+        No service discovery yet - that comes in module 08, which upgrades
+        this same gateway to use Eureka, plus adds authentication and
+        rate limiting.
+    </description>
+
+    <modules>
+        <module>account-service</module>
+        <module>card-service</module>
+        <module>api-gateway</module>
+    </modules>
+
+</project>

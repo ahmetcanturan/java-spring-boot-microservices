@@ -1,0 +1,29 @@
+# Configuration for eureka-server itself.
+#
+# This service runs on port 8761. Port 8761 is the "traditional" default
+# port for Eureka in almost every Spring Cloud tutorial, so every other
+# app in this module points at http://localhost:8761/eureka by default.
+
+server:
+  port: 8761
+
+spring:
+  application:
+    name: eureka-server
+
+eureka:
+  instance:
+    hostname: localhost
+
+  client:
+    # This server is running STANDALONE (just one instance, for learning
+    # purposes), so it does not need to register itself into its OWN
+    # registry, and it does not need to fetch a registry from anywhere
+    # else (there is no "anywhere else" - this IS the registry).
+    #
+    # In a real production setup you would usually run 2+ Eureka servers
+    # that peer/register with EACH OTHER for high availability. That is
+    # out of scope for this learning module - we keep it simple with one
+    # standalone instance.
+    register-with-eureka: false
+    fetch-registry: false

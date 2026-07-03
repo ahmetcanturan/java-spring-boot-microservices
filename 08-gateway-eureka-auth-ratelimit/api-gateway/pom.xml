@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  api-gateway:
+  The single "front door" of this whole module. Every client request
+  (curl, Postman, a real frontend app) goes through THIS service first.
+  It never contains banking business logic itself - its job is:
+
+    1. ROUTE requests to the right backend service, found by NAME via
+       Eureka (lb://account-service, lb://auth-service) instead of
+       hardcoded URLs (that was module 07's approach).
+    2. AUTHENTICATE requests to protected routes by checking a JWT
+       (using a custom GatewayFilter we write ourselves).
+    3. RATE LIMIT requests so one client cannot overwhelm a backend
+       service (using Spring Cloud Gateway's built-in RequestRateLimiter,
+       backed by Redis).
+
+  IMPORTANT: Spring Cloud Gateway is built on the REACTIVE stack
+  (Spring WebFlux + Netty), NOT the classic servlet stack. That is why
+  this module does NOT depend on spring-boot-starter-web anywhere - mixing
+  the reactive gateway starter with the classic web starter on the same
+  classpath causes Spring Boot to get confused about which web server to
+  start, and is explicitly unsupported.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.bank.learning.m08</groupId>
+
+    <artifactId>api-gateway</artifactId>
+    <packaging>jar</packaging>
+
+    <name>API Gateway (Module 8)</name>
+    <description>Routes to services via Eureka (lb://), checks JWTs on protected routes, and rate-limits requests
+        using Redis-backed RequestRateLimiter.</description>
+
+    <properties>
+        <jjwt.version>0.12.6</jjwt.version>
+    </properties>
+
+    <dependencies>
+        <!-- The reactive Spring Cloud Gateway itself: gives us routing,
+             filters (built-in and custom), and load-balancer integration. -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-gateway</artifactId>
+        </dependency>
+
+        <!-- Makes this app an Eureka CLIENT: it can look up "who is
+             running as account-service / auth-service right now?" This is
+             what makes "lb://account-service" style URIs resolvable. -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
+        </dependency>
+
+        <!-- Reactive Redis client. Required by Spring Cloud Gateway's
+             built-in RedisRateLimiter (the standard implementation of
+             RequestRateLimiter), which stores request counters in Redis
+             using the token-bucket algorithm. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis-reactive</artifactId>
+        </dependency>
+
+        <!-- jjwt-api: used to PARSE and VALIDATE JWTs issued by
+             auth-service (signature check + expiry check) inside our
+             custom AuthenticationGatewayFilterFactory. -->
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+            <version>${jjwt.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Useful for writing quick tests, not required to run the app. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>api-gateway</finalName>
+        <plugins>
+            <!-- Lets us run with "mvn spring-boot:run" and packages a
+                 runnable "fat jar" containing all dependencies. -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

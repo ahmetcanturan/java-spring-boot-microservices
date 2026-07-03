@@ -1,0 +1,23 @@
+# Configuration for ledger-service.
+#
+# Nothing fancy here - this service is one of the three "victims" in
+# this lesson, not the one with resilience annotations. All the
+# interesting Resilience4j configuration (Bulkhead for calls TO this
+# service) lives in transfer-service's application.yml.
+#
+# Tip: Tomcat's default thread pool (200 threads) is far bigger than the
+# tiny bulkhead limit we configure in transfer-service (maxConcurrentCalls: 2),
+# so ledger-service itself will happily accept many concurrent requests -
+# it is transfer-service's Bulkhead that intentionally limits how many
+# of them it will send at once.
+
+server:
+  port: 8099
+
+spring:
+  application:
+    name: ledger-service
+
+logging:
+  level:
+    com.bank.ledgerservice: INFO

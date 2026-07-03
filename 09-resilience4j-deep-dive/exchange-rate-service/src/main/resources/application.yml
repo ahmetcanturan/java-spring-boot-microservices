@@ -1,0 +1,17 @@
+# Configuration for exchange-rate-service.
+#
+# Nothing fancy here - this service is one of the three "victims" in
+# this lesson, not the one with resilience annotations. All the
+# interesting Resilience4j configuration (Retry + Circuit Breaker for
+# calls TO this service) lives in transfer-service's application.yml.
+
+server:
+  port: 8098
+
+spring:
+  application:
+    name: exchange-rate-service
+
+logging:
+  level:
+    com.bank.exchangerateservice: INFO

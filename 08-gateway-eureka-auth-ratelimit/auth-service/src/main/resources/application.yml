@@ -1,0 +1,38 @@
+# Configuration for auth-service.
+#
+# This service runs on port 8096 and registers itself with eureka-server
+# under the name "auth-service".
+
+server:
+  port: 8096
+
+spring:
+  application:
+    name: auth-service
+
+eureka:
+  client:
+    service-url:
+      default-zone: http://localhost:8761/eureka
+  instance:
+    prefer-ip-address: true
+
+# ---------------------------------------------------------------------
+# SHARED JWT SECRET - must be IDENTICAL to api-gateway's jwt.secret!
+# ---------------------------------------------------------------------
+# auth-service uses this secret to SIGN new tokens. api-gateway uses the
+# EXACT SAME secret to VERIFY tokens it receives. If the two values ever
+# differ (even by one character), the gateway will reject every token as
+# invalid, because the signature will not match.
+#
+# *** SECURITY NOTE FOR LEARNERS ***
+# In a real company, this value would NOT be sitting in a plain
+# application.yml checked into source control. It would come from a
+# secrets manager (e.g. HashiCorp Vault, AWS Secrets Manager, Kubernetes
+# Secrets) and be injected as an environment variable at deploy time, and
+# it would be rotated periodically. We hardcode it here, in both
+# services, purely so this lesson is simple to run with zero extra setup
+# for secret storage. Never do this with a real production secret.
+jwt:
+  secret: "this-is-a-demo-secret-key-for-learning-purposes-only-change-me-32bytes+"
+  expiration-minutes: 15

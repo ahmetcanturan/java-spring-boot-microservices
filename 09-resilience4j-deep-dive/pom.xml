@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  This is the pom.xml for "Module 9: Resilience4j Deep Dive" - the
+  CAPSTONE module of this whole learning repo.
+
+  It does NOT build any code itself (packaging = pom). It just groups
+  together four small Spring Boot apps:
+
+    - transfer-service        (the orchestrator - a customer asks it to
+                                move money, and IT is where every single
+                                Resilience4j annotation in this module
+                                lives)
+    - exchange-rate-service   (downstream dependency #1 - looks up a
+                                currency conversion rate; can be made
+                                flaky on purpose, to demo RETRY +
+                                CIRCUIT BREAKER)
+    - ledger-service          (downstream dependency #2 - posts the
+                                actual ledger entry; always slow on
+                                purpose, to demo BULKHEAD)
+    - statement-service       (downstream dependency #3 - fetches account
+                                history from a "slow reporting database";
+                                fast and reliable, but must be protected
+                                from too much traffic, to demo RATE
+                                LIMITER)
+
+  Think of this file as a folder label, not a real project.
+
+  WHY THIS MODULE EXISTS:
+  Module 3 gave you a first taste of Resilience4j with Timeout, Retry
+  and Circuit Breaker, using ONE downstream call. In the real world, a
+  single service usually depends on SEVERAL other services, and each
+  dependency might need a DIFFERENT resilience pattern depending on how
+  it tends to fail:
+
+    - A dependency that is sometimes just "having a bad moment"
+      (flaky network, brief overload) benefits from RETRY.
+    - A dependency that can become properly broken/down for a while
+      benefits from a CIRCUIT BREAKER, so you stop wasting time and
+      resources hammering it.
+    - A dependency that is reliably SLOW (not broken, just slow, like a
+      heavy write operation) benefits from a BULKHEAD, so it can only
+      tie up a LIMITED number of your threads at once, instead of
+      exhausting your whole service's capacity.
+    - A dependency that has a hard capacity limit per second (like an
+      expensive reporting database) benefits from a RATE LIMITER, so
+      you never send it more traffic than it can safely handle.
+
+  This module puts all four side by side, on three different downstream
+  services, so you can trigger and observe each pattern completely
+  independently of the others, and build the intuition for WHEN to reach
+  for which one.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>09-resilience4j-deep-dive</artifactId>
+    <packaging>pom</packaging>
+
+    <name>09 - Resilience4j Deep Dive</name>
+    <description>Capstone module: Transfer Service orchestrates calls to Exchange Rate, Ledger and Statement services, each protected by a different Resilience4j pattern (Circuit Breaker + Retry, Bulkhead, Rate Limiter).</description>
+
+    <modules>
+        <module>exchange-rate-service</module>
+        <module>ledger-service</module>
+        <module>statement-service</module>
+        <module>transfer-service</module>
+    </modules>
+
+</project>

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  account-service (config CLIENT):
+  A small banking service that does NOT keep its business settings
+  (interest rate, feature flags, ...) in its own application.yml.
+  Instead, on startup it asks config-server "what is my config?" over
+  HTTP, and uses whatever it gets back.
+
+  It can also be told to re-ask config-server WITHOUT restarting, via
+  the /actuator/refresh endpoint. That is the "aha" moment of this
+  module: change a value in the config repo, hit one HTTP endpoint,
+  and the already-running service picks up the new value.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.bank.learning.m05</groupId>
+
+    <artifactId>account-service</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Account Service (Config Client)</name>
+    <description>Pulls its interest-rate and feature-flag config from config-server instead of hardcoding it, and
+        supports live refresh via /actuator/refresh.</description>
+
+    <dependencies>
+        <!-- spring-boot-starter-web gives us an embedded Tomcat + Spring MVC
+             so we can expose the GET /api/config/current endpoint. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- This is what makes this app a Config Server CLIENT:
+             it understands "spring.config.import=configserver:..." and
+             knows how to talk to config-server over HTTP to fetch config.
+             It also provides the @RefreshScope annotation used below. -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-config</artifactId>
+        </dependency>
+
+        <!-- Actuator exposes management/monitoring HTTP endpoints for the
+             app, including "/actuator/refresh" which we use to re-pull
+             config from config-server on demand, without restarting. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <!-- Useful for writing quick tests, not required to run the app. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>account-service</finalName>
+        <plugins>
+            <!-- Lets us run with "mvn spring-boot:run" and packages a
+                 runnable "fat jar" containing all dependencies. -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

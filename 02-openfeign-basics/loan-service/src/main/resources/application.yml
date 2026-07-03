@@ -1,0 +1,13 @@
+# Configuration for loan-service.
+#
+# server.port fixes the port to 8084, so customer-service always knows
+# where to find loan-service (see loan-service.url in customer-service's
+# application.yml). Later modules replace this hardcoded url/port setup
+# with real service discovery (Eureka), but for now, a fixed port keeps
+# things simple and easy to understand.
+server:
+  port: 8084
+
+spring:
+  application:
+    name: loan-service

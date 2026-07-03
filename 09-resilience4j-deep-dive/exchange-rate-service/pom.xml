@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  exchange-rate-service:
+  A small banking service that pretends to look up currency conversion
+  rates (e.g. "1 USD = 0.92 EUR").
+
+  In this module, exchange-rate-service is a "downstream" dependency of
+  transfer-service. It does NOT call anyone else. It just answers a
+  simple question: "what is the exchange rate from currency A to
+  currency B?"
+
+  Just like fraud-check-service in module 03, this service can be made
+  to misbehave ON PURPOSE using the /api/exchange-rate/simulate control
+  endpoint, so you can watch RETRY and CIRCUIT BREAKER kick in inside
+  transfer-service:
+    - mode=OK   -> answers quickly and normally (the default)
+    - mode=SLOW -> sleeps for 4 seconds before answering (slow enough to
+                   feel painful, so you understand why you might combine
+                   this with a timeout in a real system)
+    - mode=FAIL -> immediately throws an HTTP 500 error (triggers RETRY,
+                   and if it keeps happening, trips the CIRCUIT BREAKER)
+
+  This pom.xml only needs plain spring-boot-starter-web because
+  exchange-rate-service is just a normal REST API here - all the
+  interesting Resilience4j annotations live in transfer-service.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.bank.learning.m09</groupId>
+
+    <artifactId>exchange-rate-service</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Exchange Rate Service</name>
+    <description>Deliberately "flaky" downstream service used to demonstrate Retry and Circuit Breaker behavior in transfer-service.</description>
+
+    <dependencies>
+        <!-- spring-boot-starter-web gives us:
+             - an embedded Tomcat server (so we don't need to install one)
+             - Spring MVC (for writing @RestController classes)
+             - Jackson (to turn Java objects into JSON and back)
+             That is all exchange-rate-service needs - it does not call
+             any other service. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- Useful for writing quick tests, not required to run the app. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>exchange-rate-service</finalName>
+        <plugins>
+            <!-- This plugin lets us run the app with "mvn spring-boot:run"
+                 and also packages it into a runnable "fat jar"
+                 (a jar that contains all dependencies inside it). -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

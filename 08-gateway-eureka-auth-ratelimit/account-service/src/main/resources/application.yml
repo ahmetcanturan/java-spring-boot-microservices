@@ -1,0 +1,25 @@
+# Configuration for account-service.
+#
+# This service runs on port 8095 and registers itself with eureka-server
+# under the name "account-service". api-gateway finds it purely by that
+# NAME (via "lb://account-service"), never by hardcoding this port.
+
+server:
+  port: 8095
+
+spring:
+  application:
+    # This is the name other services (and the gateway) will use to find
+    # this app through Eureka. It MUST match what the gateway's route
+    # config uses in "lb://account-service".
+    name: account-service
+
+eureka:
+  client:
+    service-url:
+      # Where to find the Eureka registry to register with / query.
+      default-zone: http://localhost:8761/eureka
+  instance:
+    # Prefer showing "localhost" instead of a possibly-confusing hostname
+    # when running everything on one laptop for learning purposes.
+    prefer-ip-address: true

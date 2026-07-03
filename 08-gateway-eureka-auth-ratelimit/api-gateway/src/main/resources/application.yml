@@ -1,0 +1,127 @@
+# Configuration for api-gateway - the single front door for this module.
+#
+# This service runs on port 8080 (the classic "default" port people
+# expect an API gateway to sit on).
+
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  # Redis connection settings, used by RedisRateLimiter (see
+  # com.bank.apigateway.config.RateLimiterConfig) to store per-client
+  # request counters. Matches the "redis" service added to the ROOT
+  # docker-compose.yml (see README.md step 1 for how to start it).
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  cloud:
+    gateway:
+      # ---------------------------------------------------------------
+      # ROUTES
+      # ---------------------------------------------------------------
+      # Each route says: "when a request matches this Predicate, send it
+      # to this URI, after running it through these Filters (if any)."
+      routes:
+
+        # ROUTE 1: auth-service - PUBLIC, no authentication filter.
+        # Anyone can call POST /api/auth/login without already having a
+        # token (you cannot be asked to prove who you are BEFORE you've
+        # logged in - that would be a chicken-and-egg problem!).
+        - id: auth-service-route
+          # *** THE "lb://" URI SCHEME - THE KEY UPGRADE FROM MODULE 07 ***
+          # Module 07 used a route like "uri: http://localhost:8096" - a
+          # hardcoded address. That breaks the moment auth-service moves
+          # to a different host/port, or you run several copies of it for
+          # load.
+          #
+          # "lb://auth-service" instead means: "ask Eureka + the built-in
+          # client-side load balancer (Spring Cloud LoadBalancer) to find
+          # a LIVE instance currently registered under the name
+          # 'auth-service', and send the request there." The "lb" prefix
+          # stands for "load balanced" - if multiple instances of
+          # auth-service were running, the gateway would automatically
+          # spread requests across all of them, and if one instance
+          # crashed, Eureka would stop returning it as an option within
+          # seconds. Note: "auth-service" here must EXACTLY match the
+          # "spring.application.name" the target service registered
+          # itself under (see auth-service's application.yml).
+          uri: lb://auth-service
+          predicates:
+            # Matches any path starting with /api/auth/ - e.g.
+            # /api/auth/login.
+            - Path=/api/auth/**
+          # No "filters:" section here at all - this route is intentionally
+          # left open, with neither the Authentication filter nor
+          # RequestRateLimiter attached.
+
+        # ROUTE 2: account-service - PROTECTED + RATE LIMITED.
+        - id: account-service-route
+          # Same lb:// pattern as above, pointing at account-service's
+          # registered name instead.
+          uri: lb://account-service
+          predicates:
+            - Path=/api/accounts/**
+          filters:
+            # --- FILTER 1: our own custom authentication check ---
+            # "Authentication" here refers to our own
+            # AuthenticationGatewayFilterFactory class (Spring Cloud
+            # Gateway strips the "GatewayFilterFactory" suffix to get this
+            # short name). It runs BEFORE the request is forwarded, and:
+            #   - rejects with 401 if there's no "Authorization: Bearer
+            #     <token>" header at all,
+            #   - rejects with 401 if the token's signature is invalid or
+            #     it has expired,
+            #   - otherwise lets the request through, adding an
+            #     "X-Authenticated-User" header so account-service knows
+            #     who is calling.
+            - name: Authentication
+
+            # --- FILTER 2: built-in Spring Cloud Gateway rate limiter ---
+            # RequestRateLimiter is a filter that ships WITH Spring Cloud
+            # Gateway. We configure WHICH RateLimiter implementation and
+            # WHICH KeyResolver it should use via SpEL expressions
+            # ("#{@beanName}") that reference the beans we defined in
+            # com.bank.apigateway.config.RateLimiterConfig.
+            #
+            # If a client exceeds the configured rate (see
+            # RateLimiterConfig's replenishRate=3, burstCapacity=5),
+            # Spring Cloud Gateway AUTOMATICALLY responds with
+            # HTTP 429 Too Many Requests - we do not need to write any
+            # code to produce that response ourselves.
+            - name: RequestRateLimiter
+              args:
+                rate-limiter: "#{@accountServiceRateLimiter}"
+                key-resolver: "#{@userOrIpKeyResolver}"
+
+eureka:
+  client:
+    service-url:
+      # This is how the gateway itself finds Eureka, in order to resolve
+      # "lb://account-service" and "lb://auth-service" URIs above into
+      # real host:port addresses.
+      default-zone: http://localhost:8761/eureka
+  instance:
+    prefer-ip-address: true
+
+# ---------------------------------------------------------------------
+# SHARED JWT SECRET - must be IDENTICAL to auth-service's jwt.secret!
+# ---------------------------------------------------------------------
+# See the long comment in auth-service's application.yml: this same
+# string is used by com.bank.apigateway.security.JwtValidator to check
+# that a token's signature really was produced by auth-service's
+# JwtIssuer, using the SAME secret. If these two values ever differ, every
+# token will fail validation.
+#
+# *** SECURITY NOTE FOR LEARNERS *** (repeated on purpose - it matters!)
+# In a real company, this value would live in a secrets manager (Vault,
+# AWS Secrets Manager, Kubernetes Secrets, etc.) and be injected as an
+# environment variable at deploy time, not committed to source control in
+# a plain YAML file. We hardcode it here only so this lesson is simple to
+# run with zero extra setup.
+jwt:
+  secret: "this-is-a-demo-secret-key-for-learning-purposes-only-change-me-32bytes+"

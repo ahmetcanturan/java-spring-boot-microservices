@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  api-gateway:
+
+  This is the star of module 7! It is the SINGLE ENTRY POINT that clients
+  (mobile apps, web apps, curl, Postman, anything) talk to. Instead of a
+  client needing to know that account-service lives on port 8093 and
+  card-service lives on port 8094, the client only ever needs to know ONE
+  address: http://localhost:8080. The gateway figures out, based on the
+  request path, which real backend service should actually handle it, and
+  forwards ("proxies") the request there.
+
+  IMPORTANT TECHNICAL NOTE - reactive vs servlet stack:
+  Spring Cloud Gateway (the modern one, "spring-cloud-starter-gateway") is
+  built on Spring WebFlux, which is REACTIVE (non-blocking, built on
+  Project Reactor / Netty), NOT the classic Spring MVC "servlet" stack that
+  account-service and card-service use (spring-boot-starter-web).
+  Because of this:
+    - We do NOT add spring-boot-starter-web here.
+    - spring-cloud-starter-gateway pulls in spring-boot-starter-webflux
+      transitively (automatically), which gives us an embedded Netty server.
+  Mixing both stacks in the same app can cause classpath conflicts
+  (Spring won't know whether to start a servlet container or a reactive
+  one), so keep them separate.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.bank.learning.m07</groupId>
+
+    <artifactId>api-gateway</artifactId>
+    <packaging>jar</packaging>
+
+    <name>API Gateway (Static Routing)</name>
+    <description>
+        Single entry point in front of account-service and card-service,
+        using static (hardcoded) route definitions and a custom logging
+        GlobalFilter.
+    </description>
+
+    <dependencies>
+        <!-- The Spring Cloud Gateway starter. This is the REACTIVE gateway
+             (built on Spring WebFlux / Project Reactor / Netty) - the modern,
+             actively developed one. It is NOT the older "Netflix Zuul"
+             gateway, which is a blocking, servlet-based project that is
+             now considered legacy.
+             This single dependency gives us:
+               - the ability to define "routes" (rules: path X -> forward to Y)
+               - a whole library of built-in "filters" (AddRequestHeader,
+                 AddResponseHeader, StripPrefix, RewritePath, etc.)
+               - an embedded Netty server to actually run on
+             The exact version comes from the spring-cloud-dependencies BOM
+             imported in the root pom.xml, so we don't specify a version here. -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-gateway</artifactId>
+        </dependency>
+
+        <!-- Useful for writing quick tests, not required to run the app. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>api-gateway</finalName>
+        <plugins>
+            <!-- This plugin lets us run the app with "mvn spring-boot:run"
+                 and also packages it into a runnable "fat jar"
+                 (a jar that contains all dependencies inside it). -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <version>${spring-boot.version}</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

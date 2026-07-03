@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  statement-service:
+  A small banking service that pretends to fetch an account's statement
+  (its recent transaction history), as if backed by a reporting
+  database/data warehouse.
+
+  In this module, statement-service is a "downstream" dependency of
+  transfer-service, used to demonstrate RATE LIMITER.
+
+  IMPORTANT: unlike ledger-service, statement-service is FAST and
+  RELIABLE in this demo - it does not sleep and it does not fail. The
+  point being taught here is different from Bulkhead: imagine the real
+  backing store for account statements is an expensive, shared reporting
+  database/data warehouse that can only handle a certain number of
+  QUERIES PER SECOND across the whole bank, no matter how many of those
+  queries are happening "at the same time" versus spread out. Even if
+  every individual call is quick, sending it too many requests per
+  second could overload it or blow through a paid quota. A RATE LIMITER
+  (configured in transfer-service) protects against exactly that: it
+  caps how many calls are allowed in a given time window, REGARDLESS OF
+  CONCURRENCY.
+
+  This pom.xml only needs plain spring-boot-starter-web - all the
+  interesting Resilience4j annotations live in transfer-service.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.bank.learning.m09</groupId>
+
+    <artifactId>statement-service</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Statement Service</name>
+    <description>Fast and reliable downstream service (representing a fragile reporting datastore) used to demonstrate Rate Limiter behavior in transfer-service.</description>
+
+    <dependencies>
+        <!-- spring-boot-starter-web gives us:
+             - an embedded Tomcat server (so we don't need to install one)
+             - Spring MVC (for writing @RestController classes)
+             - Jackson (to turn Java objects into JSON and back)
+             That is all statement-service needs - it does not call any
+             other service. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- Useful for writing quick tests, not required to run the app. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>statement-service</finalName>
+        <plugins>
+            <!-- This plugin lets us run the app with "mvn spring-boot:run"
+                 and also packages it into a runnable "fat jar"
+                 (a jar that contains all dependencies inside it). -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

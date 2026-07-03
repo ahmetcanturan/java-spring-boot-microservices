@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  transfer-service:
+  The "upstream" orchestrator service in this module - it is the one
+  that receives requests from the outside world (e.g. a bank customer
+  moving money between accounts) and calls out to THREE downstream
+  services to get the job done:
+
+    - exchange-rate-service  (currency conversion lookup)
+    - ledger-service         (posting the actual ledger entry)
+    - statement-service      (fetching account history)
+
+  THIS is the service where EVERY SINGLE Resilience4j annotation in this
+  module lives:
+    - @Retry + @CircuitBreaker  -> wrapping the call to exchange-rate-service
+    - @Bulkhead                 -> wrapping the call to ledger-service
+    - @RateLimiter               -> wrapping the call to statement-service
+
+  Each pattern is demonstrated through its OWN endpoint, so you can
+  trigger and observe it completely independently of the other three.
+
+  Dependencies explained below, one by one.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.bank.learning.m09</groupId>
+
+    <artifactId>transfer-service</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Transfer Service</name>
+    <description>Orchestrates money transfers by calling exchange-rate-service, ledger-service and statement-service, each protected by a different Resilience4j pattern (Retry + Circuit Breaker, Bulkhead, Rate Limiter).</description>
+
+    <dependencies>
+        <!-- spring-boot-starter-web gives us:
+             - an embedded Tomcat server (so we don't need to install one)
+             - Spring MVC (for writing @RestController classes)
+             - Jackson (to turn Java objects into JSON and back) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- spring-cloud-starter-openfeign lets us declare a Java interface
+             annotated with @FeignClient instead of writing manual HTTP
+             call code, exactly like module 02 and module 03. We declare
+             one Feign client per downstream service. -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+
+        <!-- THE STAR OF THIS MODULE.
+             spring-cloud-starter-circuitbreaker-resilience4j brings in:
+               - the Resilience4j library itself (Retry, CircuitBreaker,
+                 Bulkhead and RateLimiter modules)
+               - Spring Boot auto-configuration that wires Resilience4j
+                 into Spring, reading settings from application.yml and
+                 letting us use simple annotations like @Retry,
+                 @CircuitBreaker, @Bulkhead and @RateLimiter on any
+                 Spring bean method. -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-circuitbreaker-resilience4j</artifactId>
+        </dependency>
+
+        <!-- spring-boot-starter-actuator exposes operational HTTP endpoints
+             like /actuator/health. We use it here so you can literally
+             WATCH the live state of all four resilience mechanisms:
+               GET /actuator/circuitbreakers
+               GET /actuator/retries
+               GET /actuator/bulkheads
+               GET /actuator/ratelimiters -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <!-- Useful for writing quick tests, not required to run the app. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>transfer-service</finalName>
+        <plugins>
+            <!-- This plugin lets us run the app with "mvn spring-boot:run"
+                 and also packages it into a runnable "fat jar"
+                 (a jar that contains all dependencies inside it). -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

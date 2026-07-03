@@ -1,0 +1,59 @@
+# Configuration for account-service (the Config Server CLIENT).
+#
+# Notice how SHORT this file is compared to earlier modules! That is the
+# whole point of this lesson: "bank.interest-rate" and
+# "bank.feature.new-dashboard-enabled" are NOT written here. They live in
+# config-server's config-repo instead (see the config-server module,
+# files account-service.yml and account-service-dev.yml), and this
+# service pulls them over HTTP on startup.
+
+server:
+  port: 8089
+
+spring:
+  application:
+    # This name MUST match the file name config-server looks for:
+    # "account-service" -> account-service.yml / account-service-dev.yml
+    # config-server uses this name to know WHICH config to hand back.
+    name: account-service
+
+  # -----------------------------------------------------------------
+  # spring.config.import IS THE KEY LINE OF THIS WHOLE MODULE.
+  # -----------------------------------------------------------------
+  # It tells Spring Boot: "before you finish starting up, go fetch
+  # additional configuration from this Config Server over HTTP, and
+  # merge it into your configuration as if it had been in this file
+  # all along."
+  #
+  # "optional:" means: if config-server cannot be reached (for example,
+  # you forgot to start it first), do NOT crash - just start up without
+  # the extra config. This is friendlier while learning. In a real
+  # production system for a critical value you might remove "optional:"
+  # so the app refuses to start without its config, but for this lesson
+  # we keep it forgiving.
+  #
+  # NOTE FOR LEARNERS COMING FROM OLDER TUTORIALS:
+  # Many older Spring Cloud Config tutorials use a separate
+  # "bootstrap.yml" (or bootstrap.properties) file, loaded by a special
+  # "bootstrap context" that starts before the normal application
+  # context. That mechanism still exists (via the
+  # spring-cloud-starter-bootstrap dependency) but is considered legacy.
+  # Since Spring Boot 2.4 / Spring Cloud 2020.0, the modern, recommended
+  # way is exactly what we do here: a single "spring.config.import" line
+  # in the normal application.yml. No bootstrap.yml is needed anymore.
+  config:
+    import: optional:configserver:http://localhost:8888
+
+# -----------------------------------------------------------------
+# ACTUATOR: expose "health" (are we alive?) and "refresh" (re-pull
+# config from config-server into any @RefreshScope beans, without
+# restarting this app) over HTTP.
+# -----------------------------------------------------------------
+# By default, Spring Boot Actuator only exposes "health" over HTTP for
+# security reasons. We explicitly add "refresh" here so we can call:
+#   curl -X POST http://localhost:8089/actuator/refresh
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,refresh

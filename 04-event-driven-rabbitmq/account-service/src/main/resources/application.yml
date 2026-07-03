@@ -1,0 +1,20 @@
+# account-service configuration
+
+server:
+  port: 8087
+
+spring:
+  application:
+    name: account-service
+
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    # This service only ever publishes messages, so it does not need any
+    # of the "listener" retry settings that notification-service uses.
+
+logging:
+  level:
+    com.bank.accountservice: INFO

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  eureka-server:
+  This is the Eureka SERVER - the "phone book" (registry) for all our
+  other services.
+
+  It does not do any banking logic at all. Its only job is:
+    - let services REGISTER themselves ("Hi, I'm loan-service, I'm alive,
+      here is my address")
+    - answer questions from other services like "where can I find
+      loan-service right now?"
+
+  This module only needs spring-cloud-starter-netflix-eureka-server.
+  It does NOT need spring-cloud-starter-netflix-eureka-client, because
+  this server is not registering itself anywhere - it IS the registry.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.bank.learning.m06</groupId>
+
+    <artifactId>eureka-server</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Eureka Server</name>
+    <description>Standalone Eureka registry - the directory that other services register with and look each other up in.</description>
+
+    <dependencies>
+        <!-- This is the star of this module: spring-cloud-starter-netflix-eureka-server.
+             It brings in everything needed to turn a plain Spring Boot app
+             into a running Eureka registry, including the dashboard web
+             page you can open in a browser at http://localhost:8761.
+             Its version comes from the spring-cloud-dependencies BOM that
+             the root pom.xml already imports, so we do not write a
+             <version> here - Maven figures out the right one for us. -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-netflix-eureka-server</artifactId>
+        </dependency>
+
+        <!-- Useful for writing quick tests, not required to run the app. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>eureka-server</finalName>
+        <plugins>
+            <!-- This plugin lets us run the app with "mvn spring-boot:run"
+                 and also packages it into a runnable "fat jar"
+                 (a jar that contains all dependencies inside it). -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

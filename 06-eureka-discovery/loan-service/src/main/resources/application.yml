@@ -1,0 +1,40 @@
+# Configuration for loan-service.
+#
+# server.port here is just the DEFAULT port (8090) for the first
+# instance. To start a SECOND instance of this exact same application on
+# port 8091 (so we have two instances to load-balance across), override
+# this value on the command line instead of editing this file - see the
+# module README for the exact command. Spring Boot lets any property in
+# this file be overridden by a command line argument or environment
+# variable without changing any code.
+server:
+  port: 8090
+
+spring:
+  application:
+    # This is the LOGICAL NAME loan-service registers itself under in
+    # Eureka. Both instances (port 8090 AND port 8091) use this exact
+    # same name - that is the whole point! Callers (customer-service)
+    # will ask Eureka for "loan-service" and get back BOTH addresses,
+    # not just one. Compare this to module 2, where customer-service had
+    # to know the exact hardcoded address "http://localhost:8084" -
+    # here, customer-service only ever needs to know the NAME
+    # "loan-service".
+    name: loan-service
+
+eureka:
+  client:
+    service-url:
+      # This tells loan-service where to find the Eureka registry so it
+      # can register itself. Both instances of loan-service point at the
+      # same Eureka server.
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    # By default, Eureka can be picky about how it builds each
+    # instance's unique ID, which can make it confusing to tell two
+    # instances on the same host apart in the dashboard. This setting
+    # includes the actual port number in the instance ID, so the Eureka
+    # dashboard clearly shows something like "localhost:loan-service:8090"
+    # and "localhost:loan-service:8091" as two distinct entries under
+    # the same "LOAN-SERVICE" application name.
+    instance-id: ${spring.application.name}:${server.port}

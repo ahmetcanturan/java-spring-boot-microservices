@@ -1,0 +1,13 @@
+# Configuration for account-service.
+#
+# This service runs on port 8093. It has no idea that api-gateway exists -
+# it is a completely normal, standalone Spring Boot web app. The gateway
+# (running separately on port 8080) is configured with a STATIC route that
+# points at "http://localhost:8093" - see api-gateway/application.yml.
+
+server:
+  port: 8093
+
+spring:
+  application:
+    name: account-service

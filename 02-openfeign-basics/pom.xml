@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  This is the pom.xml for "Module 2: OpenFeign Basics".
+
+  It does NOT build any code itself (packaging = pom).
+  It just groups together two small Spring Boot apps:
+    - customer-service
+    - loan-service
+
+  Think of this file as a folder label, not a real project.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>02-openfeign-basics</artifactId>
+    <packaging>pom</packaging>
+
+    <name>02 - OpenFeign Basics</name>
+    <description>Two banking services that talk to each other using a declarative Spring Cloud OpenFeign client instead of manual HTTP calls.</description>
+
+    <modules>
+        <module>customer-service</module>
+        <module>loan-service</module>
+    </modules>
+
+</project>

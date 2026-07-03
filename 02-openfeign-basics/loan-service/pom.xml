@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  loan-service:
+  A small banking service that owns "Loan" data.
+
+  In this module, loan-service is the "downstream" service.
+  It does NOT call anyone else. It just exposes a simple REST endpoint
+  that returns the loans belonging to a given customer.
+
+  customer-service (the other app in this module) will call this
+  endpoint using a Spring Cloud OpenFeign client, instead of a manual
+  RestClient like in module 01. Look at customer-service to see that
+  part - this pom.xml only needs plain spring-boot-starter-web because
+  loan-service is just a normal REST API here, nothing fancy.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.bank.learning.m02</groupId>
+
+    <artifactId>loan-service</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Loan Service</name>
+    <description>Owns loan data and exposes it over a plain REST endpoint for customer-service to call via Feign.</description>
+
+    <dependencies>
+        <!-- spring-boot-starter-web gives us:
+             - an embedded Tomcat server (so we don't need to install one)
+             - Spring MVC (for writing @RestController classes)
+             - Jackson (to turn Java objects into JSON and back)
+             That is all loan-service needs - it does not call any other service. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- Useful for writing quick tests, not required to run the app. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>loan-service</finalName>
+        <plugins>
+            <!-- This plugin lets us run the app with "mvn spring-boot:run"
+                 and also packages it into a runnable "fat jar"
+                 (a jar that contains all dependencies inside it).
+                 We pin the version explicitly (using the same
+                 spring-boot.version property the root pom.xml defines)
+                 because this repo does not inherit from
+                 spring-boot-starter-parent, so the plugin's version and
+                 its "repackage" execution are not bound automatically. -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <version>${spring-boot.version}</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

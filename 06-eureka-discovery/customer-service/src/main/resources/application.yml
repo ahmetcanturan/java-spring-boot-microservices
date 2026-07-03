@@ -1,0 +1,27 @@
+# Configuration for customer-service.
+#
+# server.port fixes customer-service itself to port 8092. Nothing calls
+# customer-service by hardcoded address in this module (it is the
+# "top" of the call chain - we call it directly with curl/browser), so
+# a fixed port here is just for our own convenience.
+server:
+  port: 8092
+
+spring:
+  application:
+    # The logical name customer-service registers under in Eureka.
+    # Nobody looks this name up in this module (no other service calls
+    # customer-service), but registering is still useful: it shows up
+    # in the http://localhost:8761 dashboard, and it is required for
+    # this app to also use Eureka to look up loan-service, since both
+    # directions use the same underlying Eureka client.
+    name: customer-service
+
+eureka:
+  client:
+    service-url:
+      # Same Eureka registry as both loan-service instances. This is
+      # what lets customer-service's Feign client ask "where is
+      # loan-service?" and get back both registered addresses
+      # (port 8090 and port 8091).
+      defaultZone: http://localhost:8761/eureka/

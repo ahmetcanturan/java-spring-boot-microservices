@@ -1,0 +1,16 @@
+# Configuration for fraud-check-service.
+#
+# Nothing fancy here - this service is the "victim" in this lesson, not
+# the one with resilience annotations. All the interesting Resilience4j
+# configuration lives in payment-service's application.yml.
+
+server:
+  port: 8086
+
+spring:
+  application:
+    name: fraud-check-service
+
+logging:
+  level:
+    com.bank.fraudcheckservice: INFO

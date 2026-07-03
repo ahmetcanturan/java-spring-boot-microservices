@@ -1,0 +1,185 @@
+# Configuration for transfer-service - the orchestrator, and the ONLY
+# service in this module with Resilience4j configuration.
+#
+# This file is the "control panel" for all four resilience patterns
+# taught in this module. Read the comments below carefully - the README
+# walks through how to actually trigger and observe each one.
+
+server:
+  port: 8097
+
+spring:
+  application:
+    name: transfer-service
+
+# Hardcoded URLs for the three downstream services. No Eureka/service
+# discovery in this module - we keep resilience the sole focus.
+exchange-rate-service:
+  url: http://localhost:8098
+ledger-service:
+  url: http://localhost:8099
+statement-service:
+  url: http://localhost:8100
+
+# ---------------------------------------------------------------------
+# ACTUATOR: expose the operational endpoints that let us WATCH each
+# resilience mechanism's live state over HTTP, instead of just guessing
+# from logs.
+#
+#   GET /actuator/health          -> overall health (includes circuit
+#                                    breaker / rate limiter health
+#                                    indicators)
+#   GET /actuator/circuitbreakers -> every circuit breaker's current
+#                                    state: CLOSED / OPEN / HALF_OPEN
+#   GET /actuator/retries         -> retry metrics (attempts made, etc)
+#   GET /actuator/bulkheads       -> bulkhead state (available/max
+#                                    concurrent calls)
+#   GET /actuator/ratelimiters    -> rate limiter state (available
+#                                    permissions in the current window)
+# ---------------------------------------------------------------------
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,circuitbreakers,retries,bulkheads,ratelimiters
+  endpoint:
+    health:
+      show-details: always
+
+# ---------------------------------------------------------------------
+# RESILIENCE4J CONFIGURATION
+# ---------------------------------------------------------------------
+resilience4j:
+
+  # ============================
+  # 1) RETRY  ->  used for exchange-rate-service (see @Retry("exchangeRate")
+  #    on TransferOrchestrationService.getExchangeRate)
+  #
+  #    WHAT IT DOES: if a call fails, try it again a few times before
+  #    giving up - good for TRANSIENT problems (a brief blip) that are
+  #    likely to succeed on the very next attempt.
+  # ============================
+  retry:
+    instances:
+      exchangeRate:
+        # Try the call up to 3 times total (1 original + 2 retries)
+        # before giving up and calling the fallback.
+        maxAttempts: 3
+        # Wait this long before the FIRST retry.
+        waitDuration: 500ms
+        # EXPONENTIAL BACKOFF: instead of waiting a fixed 500ms before
+        # every retry, multiply the wait time by this factor each time
+        # (500ms, then 1000ms, then 2000ms, ...). This spreads retries
+        # out over time instead of hammering a struggling service with
+        # instant repeated attempts - giving it a bit of breathing room
+        # to recover between tries.
+        enableExponentialBackoff: true
+        exponentialBackoffMultiplier: 2
+        # Only retry on real exceptions (network errors, 5xx responses
+        # surfaced as FeignException) - not on every possible Throwable.
+        retryExceptions:
+          - feign.FeignException
+          - java.io.IOException
+
+  # ============================
+  # 2) CIRCUIT BREAKER  ->  used for exchange-rate-service (see
+  #    @CircuitBreaker("exchangeRate") on
+  #    TransferOrchestrationService.getExchangeRate)
+  #
+  #    WHAT IT DOES: watches the recent success/failure history. If too
+  #    many recent calls failed, it "opens" the circuit - further calls
+  #    fail FAST (straight to fallback, no network call at all) for a
+  #    cooldown period, instead of wasting time on a dependency that is
+  #    clearly unwell. After the cooldown, it lets a few test calls
+  #    through (HALF_OPEN) to check if the dependency has recovered.
+  # ============================
+  circuitbreaker:
+    instances:
+      exchangeRate:
+        # Look at the last 10 calls (a "sliding window") to decide the
+        # current failure rate. Small number here so you can trip the
+        # breaker quickly during the demo; a real service might use 50-100.
+        slidingWindowSize: 10
+        slidingWindowType: COUNT_BASED
+        # Need at least this many calls recorded before the failure rate
+        # is even calculated (avoids opening the circuit based on just 1
+        # or 2 unlucky calls at startup).
+        minimumNumberOfCalls: 5
+        # If 50% or more of the last slidingWindowSize calls failed,
+        # OPEN the circuit.
+        failureRateThreshold: 50
+        # Once OPEN, wait this long before moving to HALF_OPEN to test
+        # recovery. Short here (5s) so you don't have to wait long during
+        # the demo; a real service might use 30s-60s.
+        waitDurationInOpenState: 5s
+        # While HALF_OPEN, allow this many test calls through. If they
+        # mostly succeed, CLOSE the circuit (back to normal). If they
+        # mostly fail, OPEN it again.
+        permittedNumberOfCallsInHalfOpenState: 3
+        # Also treat calls slower than this as "slow calls" that count
+        # toward opening the circuit, separate from outright failures -
+        # useful because exchange-rate-service's SLOW mode sleeps 4s
+        # without throwing an error.
+        slowCallDurationThreshold: 2s
+        slowCallRateThreshold: 50
+        registerHealthIndicator: true
+
+  # ============================
+  # 3) BULKHEAD  ->  used for ledger-service (see
+  #    @Bulkhead("ledger") on
+  #    TransferOrchestrationService.postLedgerEntry)
+  #
+  #    WHAT IT DOES: limits how many calls to this dependency can be IN
+  #    FLIGHT AT THE SAME TIME - like a ship's watertight compartments.
+  #    ledger-service is always slow (2s), so without a limit, enough
+  #    concurrent requests could tie up all of transfer-service's
+  #    threads. The bulkhead caps the damage to a small, fixed number of
+  #    threads, no matter how much traffic arrives.
+  # ============================
+  bulkhead:
+    instances:
+      ledger:
+        # Only 2 calls to ledger-service are allowed to run AT THE SAME
+        # TIME. A small number on purpose, so it's easy to see the effect
+        # with just a handful of concurrent curl requests.
+        maxConcurrentCalls: 2
+        # A 3rd (and 4th, 5th, ...) concurrent caller will wait up to
+        # this long for one of the 2 "slots" to free up before giving up
+        # and calling the fallback. Since each call takes ~2s, a wait of
+        # 1s means roughly half the callers will still get a real answer
+        # (just delayed), and the rest will get the fallback.
+        maxWaitDuration: 1s
+
+  # ============================
+  # 4) RATE LIMITER  ->  used for statement-service (see
+  #    @RateLimiter("statement") on
+  #    TransferOrchestrationService.getStatement)
+  #
+  #    WHAT IT DOES: limits how many calls are allowed to START per time
+  #    window, REGARDLESS of how many happen to run concurrently. This
+  #    protects a dependency (or whatever is behind it) that has a hard
+  #    "requests per second/window" capacity limit.
+  # ============================
+  ratelimiter:
+    instances:
+      statement:
+        # Only 3 calls are allowed to start in each refresh window.
+        limitForPeriod: 3
+        # The window resets (giving out 3 fresh "permits") every 10
+        # seconds. Short on purpose for the demo; a real system might use
+        # a 1-second window with a bigger limitForPeriod.
+        limitRefreshPeriod: 10s
+        # If no permit is free when a call arrives, wait up to this long
+        # for the NEXT window to start before giving up and calling the
+        # fallback. 0 here means "don't wait, fail immediately" so the
+        # demo's rejections are instant and obvious; feel free to try a
+        # small positive value (e.g. 500ms) to see calls queue briefly
+        # instead.
+        timeoutDuration: 0s
+
+logging:
+  level:
+    com.bank.transferservice: INFO
+    # Bump Resilience4j's own logging so you can see retries, circuit
+    # breaker state transitions, etc. directly in the console too.
+    io.github.resilience4j: DEBUG

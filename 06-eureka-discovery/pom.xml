@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  This is the pom.xml for "Module 6: Eureka Service Discovery".
+
+  It does NOT build any code itself (packaging = pom).
+  It just groups together three small Spring Boot apps:
+    - eureka-server     (the registry / "phone book" of services)
+    - loan-service       (a service that registers itself with Eureka -
+                           we will run TWO instances of it, same name,
+                           different ports)
+    - customer-service   (calls loan-service by NAME through Eureka,
+                           with Feign + client-side load balancing)
+
+  Think of this file as a folder label, not a real project.
+
+  BIG PICTURE - why does this module exist?
+  In module 2 (02-openfeign-basics), customer-service called loan-service
+  using a HARDCODED address:
+
+      @FeignClient(name = "loan-service", url = "http://localhost:8084")
+
+  That works fine while there is exactly one loan-service, running
+  forever on the same machine, on the same port. But in a real system:
+    - You might run 5 copies of loan-service for extra capacity.
+    - Those copies might live on different machines/containers with
+      different IP addresses.
+    - Instances can crash and get replaced with new ones on new ports.
+    - You might want to add or remove instances while the system is
+      running (scaling up/down).
+
+  A hardcoded URL cannot survive any of that - it points at ONE fixed
+  address, forever. Service Discovery (Eureka, in this module) solves
+  this by giving every service a REGISTRY it can check into, so callers
+  can ask "where is loan-service right now?" instead of assuming they
+  already know.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bank.learning</groupId>
+        <artifactId>java-microservices</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>06-eureka-discovery</artifactId>
+    <packaging>pom</packaging>
+
+    <name>06 - Eureka Service Discovery</name>
+    <description>Banking services that register with a Eureka server and find each other by logical name instead of hardcoded URLs, including client-side load balancing across two loan-service instances.</description>
+
+    <modules>
+        <module>eureka-server</module>
+        <module>loan-service</module>
+        <module>customer-service</module>
+    </modules>
+
+</project>

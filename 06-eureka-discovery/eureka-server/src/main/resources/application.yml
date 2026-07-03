@@ -1,0 +1,39 @@
+# Configuration for eureka-server.
+#
+# server.port fixes the Eureka dashboard/API to the well-known port 8761
+# (this is the standard default port for Eureka - loan-service and
+# customer-service both point at http://localhost:8761/eureka/ to find
+# this registry).
+server:
+  port: 8761
+
+spring:
+  application:
+    name: eureka-server
+
+eureka:
+  instance:
+    # Use "localhost" as the hostname this server advertises itself as.
+    # Fine for local, single-machine learning setups like this one.
+    hostname: localhost
+  client:
+    # These two settings are IMPORTANT and specific to a standalone
+    # Eureka server like this one:
+    #
+    # register-with-eureka: false
+    #   Normally, a Eureka CLIENT registers itself with the registry.
+    #   But this application IS the registry - it makes no sense for the
+    #   registry to try to register with itself, so we turn this off.
+    #
+    # fetch-registry: false
+    #   Normally, a Eureka CLIENT downloads a local copy of the registry
+    #   so it can look up other services quickly. Again, this app IS the
+    #   registry, so it does not need to fetch a copy of itself.
+    #
+    # Together, these two settings give us a simple "standalone" Eureka
+    # server, which is perfect for learning and local development. (Real
+    # production setups often run a small cluster of Eureka servers that
+    # DO register with each other for high availability - out of scope
+    # for this module.)
+    register-with-eureka: false
+    fetch-registry: false
